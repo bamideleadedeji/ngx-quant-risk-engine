@@ -1,15 +1,30 @@
-﻿name: NGX Portfolio Ledger Manual Sync
+﻿name: Hands-Free CardinalStone Gmail Contract-Note Sync
 
 on:
+  schedule:
+    - cron: '15 15 * * 1-5'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  manual-report:
+  sync-cardinalstone:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: pip install -r requirements.txt
-      - run: python nightly_ngx_telegram.py
+      - run: pip install pypdf
+      - name: Parse Unread CardinalStone PDF Contract Notes via Gmail IMAP
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: python -c "from cardinalstone_auto_sync import sync_from_gmail_contract_notes; print(sync_from_gmail_contract_notes())"
+      - name: Commit Updated Portfolio State & Fill Ledger
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@://github.com"
+          git add ngx_portfolio_state.json cardinalstone_processed_fills.json
+          git diff --cached --quiet || (git commit -m "chore(sync): auto-apply CardinalStone PDF contract note fills" && git push)
