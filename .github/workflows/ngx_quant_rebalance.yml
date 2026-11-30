@@ -25,6 +25,6 @@ jobs:
       - name: Commit Updated Portfolio State & Fill Ledger
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@://github.com"
+          git config user.email "actions-bot@noreply.local"
           git add ngx_portfolio_state.json cardinalstone_processed_fills.json
           git diff --cached --quiet || (git commit -m "chore(sync): auto-apply CardinalStone PDF contract note fills" && git push)
