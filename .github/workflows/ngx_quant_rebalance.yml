@@ -2,6 +2,7 @@
 
 on:
   schedule:
+    - cron: '45 13 * * 1-5'
     - cron: '15 15 * * 1-5'
   workflow_dispatch:
 
@@ -28,3 +29,4 @@ jobs:
           git config user.email "actions-bot@noreply.local"
           git add ngx_portfolio_state.json cardinalstone_processed_fills.json
           git diff --cached --quiet || (git commit -m "chore(sync): auto-apply CardinalStone PDF contract note fills" && git push)
+

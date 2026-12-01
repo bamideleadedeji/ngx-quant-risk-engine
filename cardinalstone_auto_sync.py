@@ -89,7 +89,7 @@ def sync_from_gmail_contract_notes() -> str:
         mail = imaplib.IMAP4_SSL("imap." + "gmail.com")
         mail.login(g_user, g_pass)
         mail.select("inbox")
-        _, data = mail.search(None, '(UNSEEN SUBJECT "Contract Note")')
+        from datetime import timedelta; since_dt = (datetime.now(timezone.utc) - timedelta(days=3)).strftime("%d-%b-%Y"); _, data = mail.search(None, f'(SINCE "{since_dt}" SUBJECT "Contract Note")')
         ids = next(iter(data), b"").split()
         if not ids:
             mail.logout()
@@ -154,3 +154,4 @@ if __name__ == "__main__":
     with open(DEDUP_FILE, "w", encoding="utf-8") as out_d:
         json.dump(BASELINE_KEYS, out_d, indent=2)
     print(sync_from_gmail_contract_notes())
+
