@@ -238,18 +238,30 @@ if broker_view != "CardinalStone NGX (14 Stocks)":
         _r2.metric("Raenest NGN Equivalent", f"₦{_df_rn['Value_NGN'].sum():,.2f}", delta=f"@ ₦{usd_ngn_side:,.0f}/$")
         st.dataframe(_df_rn[["Ticker", "Shares", "Avg_Cost_USD", "Est_Price_USD", "Value_USD", "PnL_USD", "Value_NGN", "Ann_Yield_Pct", "Freq"]], use_container_width=True)
 
-    elif broker_view == "Stanbic IBTC (Dangote IPO • 40 Units)", "All Global Brokers (23 Assets • 4 Custodians)":
+    elif broker_view == "Stanbic IBTC (Dangote IPO • 40 Units)":
+        _sb_list = _bstate.get("stanbic_ngx_holdings", [])
+        _df_sb = pd.DataFrame(_sb_list)
+        _df_sb["Value_NGN"] = (_df_sb["Units"] * _df_sb["Live_Price"]).round(2)
+        _df_sb["Cost_NGN"] = (_df_sb["Units"] * _df_sb["Avg_Cost"]).round(2)
+        _s1, _s2 = st.columns(2)
+        _s1.metric("Stanbic IBTC NGX Value (CSCS 0160346473)", f"₦{_df_sb['Value_NGN'].sum():,.2f}", delta="40 Dangote Refinery IPO Shares")
+        _s2.metric("Allotment Cost Basis (Sep 14, 2026)", f"₦{_df_sb['Cost_NGN'].sum():,.2f}", delta="CHN: C000653572BL")
+        st.dataframe(_df_sb[["Ticker", "Company", "CSCS", "CHN", "Units", "Avg_Cost", "Live_Price", "Value_NGN"]], use_container_width=True)
+
+    elif broker_view == "All Global Brokers (23 Assets • 4 Custodians)":
         _cs_val = sum(x["Units"] * x["Live_Price"] for x in _cs_h) + float(_bstate.get("free_cash_ngn", 0.0))
         _bb_ngx_val = sum(x["Units"] * x["Live_Price"] for x in _bb_ngx)
+        _sb_ngx_val = sum(x["Units"] * x["Live_Price"] for x in _bstate.get("stanbic_ngx_holdings", []))
         _bb_us_val = sum(x["Shares"] * x["Est_Price_USD"] * usd_ngn_side for x in _us_all if "Bamboo" in x["Broker"])
         _rn_us_val = sum(x["Shares"] * x["Est_Price_USD"] * usd_ngn_side for x in _us_all if "Raenest" in x["Broker"])
 
-        _g1, _g2, _g3, _g4 = st.columns(4)
-        _g1.metric("CardinalStone NGX (14)", f"₦{_cs_val:,.2f}")
+        _g1, _g2, _g3, _g4, _g5 = st.columns(5)
+        _g1.metric("CardinalStone (14)", f"₦{_cs_val:,.2f}")
         _g2.metric("Bamboo NGX (8)", f"₦{_bb_ngx_val:,.2f}")
-        _g3.metric("Bamboo US (3)", f"₦{_bb_us_val:,.2f}", delta=f"${_bb_us_val/usd_ngn_side:,.2f}")
-        _g4.metric("Raenest US (2)", f"₦{_rn_us_val:,.2f}", delta=f"${_rn_us_val/usd_ngn_side:,.2f}")
-        st.success(f"🌍 Total Unified Global Portfolio Value: ₦{(_cs_val + _bb_ngx_val + _bb_us_val + _rn_us_val):,.2f}")
+        _g3.metric("Stanbic IPO (1)", f"₦{_sb_ngx_val:,.2f}")
+        _g4.metric("Bamboo US (3)", f"₦{_bb_us_val:,.2f}", delta=f"${_bb_us_val/usd_ngn_side:,.2f}")
+        _g5.metric("Raenest US (2)", f"₦{_rn_us_val:,.2f}", delta=f"${_rn_us_val/usd_ngn_side:,.2f}")
+        st.success(f"🌍 Total 4-Custodian Global Portfolio Value (23 Assets): ₦{(_cs_val + _bb_ngx_val + _sb_ngx_val + _bb_us_val + _rn_us_val):,.2f}")
     st.markdown("---")
 tab1, tab2, tab3, tab4 = st.tabs(["⚖️ Rebalancer & Order Ticket", "📊 5-Metric Portfolio Telemetry", "📋 Trade Audit Ledger", "📅 2027 Dividend & Cross-Broker Rebalancer"])
 
