@@ -1,4 +1,4 @@
-﻿import os
+import os
 import json
 import math
 from datetime import datetime, timezone, timedelta
@@ -244,7 +244,7 @@ with tab3:
 
 with tab4:
     st.subheader("📅 2027 Cross-Broker Dividend & Cash-Deployment Rebalancer (CardinalStone + Bamboo + Raenest)")
-    with open("ngx_portfolio_state.json", "r", encoding="utf-8") as _f:
+    with open("ngx_portfolio_state.json", "r", encoding="utf-8-sig") as _f:
         _st_data = json.load(_f)
 
     _cs_list = _st_data.get("holdings", [])

@@ -1,4 +1,4 @@
-﻿{
+{
     "broker":  "CardinalStone Securities (0138062119)",
     "rebalance_mode":  "CASH_DEPLOYMENT_ONLY",
     "max_concentration_trim_pct":  15.0,

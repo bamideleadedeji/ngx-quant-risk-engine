@@ -1,4 +1,4 @@
-﻿trade_date,settlement_date,time_wat,broker,ticker,side,quantity,price_ngn,consideration_ngn,commission_ngn,comm_vat_ngn,cscs_alert_ngn,sec_fee_ngn,stamp_duty_ngn,alert_vat_ngn,all_in_charges_ngn,net_total_ngn
+trade_date,settlement_date,time_wat,broker,ticker,side,quantity,price_ngn,consideration_ngn,commission_ngn,comm_vat_ngn,cscs_alert_ngn,sec_fee_ngn,stamp_duty_ngn,alert_vat_ngn,all_in_charges_ngn,net_total_ngn
 2026-12-08,2026-12-09,10:47:49 AM,CardinalStone (0138062119),HONYFLOUR,BUY,100,32.95,3295.00,32.95,2.47,6.00,9.89,2.64,0.45,54.39,3349.39
 2026-12-08,2026-12-09,10:54:24 AM,CardinalStone (0138062119),AVACAP,BUY,100,8.10,810.00,8.10,0.61,6.00,2.43,0.65,0.45,18.24,828.24
 2026-12-08,2026-12-09,11:11:18 AM,CardinalStone (0138062119),UNILEVER,BUY,10,108.20,1082.00,10.82,0.81,6.00,3.25,0.87,0.45,22.19,1104.19
