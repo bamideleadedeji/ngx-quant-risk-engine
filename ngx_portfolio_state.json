@@ -117,7 +117,6 @@
                          "Target_Weight_Pct":  1.0
                      }
                  ],
-    "updated_at":  "2026-12-08 11:50:00 WAT",
     "bamboo_ngx_holdings":  [
                                 {
                                     "Units":  50,
@@ -232,5 +231,17 @@
                                        "cscs_x_alert_ngn":  6,
                                        "variable_buy_rate_pct":  1.455,
                                        "sec_buy_fee_pct":  0.3
-                                   }
+                                   },
+    "updated_at":  "2026-12-08 18:58:00 WAT",
+    "stanbic_ngx_holdings":  [
+                                 {
+                                     "Units":  40,
+                                     "Company":  "Dangote Petroleum Refinery Plc (IPO)",
+                                     "Avg_Cost":  525,
+                                     "CHN":  "C000653572BL",
+                                     "Live_Price":  525,
+                                     "CSCS":  "0160346473",
+                                     "Ticker":  "DANGREFINERY"
+                                 }
+                             ]
 }

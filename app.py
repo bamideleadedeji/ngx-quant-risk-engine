@@ -185,7 +185,7 @@ broker_view = st.sidebar.radio(
         "CardinalStone NGX (14 Stocks)",
         "Bamboo App (8 NGX + 3 US)",
         "Raenest App (2 US Stocks)",
-        "All Global Brokers (22 Assets)"
+        "Stanbic IBTC (Dangote IPO • 40 Units)", "All Global Brokers (23 Assets • 4 Custodians)"
     ],
     index=0
 )
@@ -238,7 +238,7 @@ if broker_view != "CardinalStone NGX (14 Stocks)":
         _r2.metric("Raenest NGN Equivalent", f"₦{_df_rn['Value_NGN'].sum():,.2f}", delta=f"@ ₦{usd_ngn_side:,.0f}/$")
         st.dataframe(_df_rn[["Ticker", "Shares", "Avg_Cost_USD", "Est_Price_USD", "Value_USD", "PnL_USD", "Value_NGN", "Ann_Yield_Pct", "Freq"]], use_container_width=True)
 
-    elif broker_view == "All Global Brokers (22 Assets)":
+    elif broker_view == "Stanbic IBTC (Dangote IPO • 40 Units)", "All Global Brokers (23 Assets • 4 Custodians)":
         _cs_val = sum(x["Units"] * x["Live_Price"] for x in _cs_h) + float(_bstate.get("free_cash_ngn", 0.0))
         _bb_ngx_val = sum(x["Units"] * x["Live_Price"] for x in _bb_ngx)
         _bb_us_val = sum(x["Shares"] * x["Est_Price_USD"] * usd_ngn_side for x in _us_all if "Bamboo" in x["Broker"])
@@ -313,7 +313,7 @@ with tab4:
         _st_data = json.load(_f)
 
     _cs_list = _st_data.get("holdings", [])
-    _bb_list = _st_data.get("bamboo_ngx_holdings", [])
+    _bb_list = _st_data.get("bamboo_ngx_holdings", []) + _st_data.get("stanbic_ngx_holdings", [])
     _us_list = _st_data.get("us_holdings", [])
 
     _div_meta = {
@@ -389,7 +389,7 @@ with tab4:
     _tot_us_div_ngn = _df_us["Est_2027_Net_Div_NGN"].sum() if not _df_us.empty else 0.0
 
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Unified NGX Book (17 Stocks)", f"₦{_tot_ngx_val:,.2f}", delta="CS + Bamboo NGX")
+    m1.metric("Unified NGX Book (18 Stocks)", f"₦{_tot_ngx_val:,.2f}", delta="CS + Bamboo NGX")
     m2.metric("US Dollar Sleeve (5 Assets)", f"₦{_tot_us_ngn:,.2f}", delta=f"${_tot_us_ngn/_usd_ngn:,.2f} USD")
     m3.metric("Total Global Net Worth", f"₦{_tot_ngx_val + _tot_us_ngn + 66.16:,.2f}")
     m4.metric("Est. 2027 Net Dividends", f"₦{_tot_ngx_div + _tot_us_div_ngn:,.2f}/yr", delta="After 10% NGX / 30% US WHT")
