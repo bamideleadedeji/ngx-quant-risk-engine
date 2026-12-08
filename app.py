@@ -186,7 +186,7 @@ sell_buf = st.sidebar.slider("12:00 AM Sell Buffer (%)", 0.00, 2.50, 1.00, 0.25)
 min_floor = st.sidebar.number_input("Min CardinalStone Order (₦)", 500.0, 25000.0, 1500.0, 250.0)
 
 st.title("📈 NGX Self-Funding Portfolio & Midnight CardinalStone Order Engine")
-tab1, tab2, tab3 = st.tabs(["⚖️ Rebalancer & Order Ticket", "📊 5-Metric Portfolio Telemetry", "📋 Trade Audit Ledger"])
+tab1, tab2, tab3, tab4 = st.tabs(["⚖️ Rebalancer & Order Ticket", "📊 5-Metric Portfolio Telemetry", "📋 Trade Audit Ledger", "📅 2027 Dividend & Cross-Broker Rebalancer"])
 
 with tab1:
     df_saved, saved_cash = load_state()
@@ -241,3 +241,132 @@ with tab3:
     if not os.path.exists(ORDER_AUDIT_FILE):
         st.info("No orders logged yet.")
 
+
+with tab4:
+    st.subheader("📅 2027 Cross-Broker Dividend & Cash-Deployment Rebalancer (CardinalStone + Bamboo + Raenest)")
+    with open("ngx_portfolio_state.json", "r", encoding="utf-8") as _f:
+        _st_data = json.load(_f)
+
+    _cs_list = _st_data.get("holdings", [])
+    _bb_list = _st_data.get("bamboo_ngx_holdings", [])
+    _us_list = _st_data.get("us_holdings", [])
+
+    _div_meta = {
+        "OKOMUOIL":   (26.50, "Apr (Final) / Nov (Interim)", 20.0),
+        "BUAFOODS":   (13.00, "May (Final)", 15.0),
+        "SEPLAT":     (245.0, "Quarterly (Mar/Jun/Sep/Dec)", 14.0),
+        "ZENITHBANK": (10.25, "Apr (Final) / Oct (Interim)", 15.0),
+        "TRANSCOHOT": (1.30,  "Feb (Final) / Jul (Interim)", 10.0),
+        "GTCO":       (8.03,  "Apr (Final) / Sep (Interim)", 11.0),
+        "MTNN":       (15.00, "Apr (Final)", 10.0),
+        "UNILEVER":   (3.25,  "Apr (Final)", 5.0),
+    }
+
+    _merged = {}
+    for _r in _cs_list:
+        _t = _r["Ticker"]
+        _merged.setdefault(_t, {"Ticker": _t, "Company": _r["Company"], "CS_Units": 0.0, "BB_Units": 0.0, "Price": _r["Live_Price"], "Cost": 0.0})
+        _merged[_t]["CS_Units"] += float(_r["Units"])
+        _merged[_t]["Price"] = float(_r["Live_Price"])
+        _merged[_t]["Cost"] += float(_r["Units"]) * float(_r["Avg_Cost"])
+
+    for _r in _bb_list:
+        _t = _r["Ticker"]
+        _merged.setdefault(_t, {"Ticker": _t, "Company": _r["Company"], "CS_Units": 0.0, "BB_Units": 0.0, "Price": _r["Live_Price"], "Cost": 0.0})
+        _merged[_t]["BB_Units"] += float(_r["Units"])
+        _merged[_t]["Cost"] += float(_r["Units"]) * float(_r["Avg_Cost"])
+
+    _rows = []
+    for _t, _v in _merged.items():
+        _tot_u = _v["CS_Units"] + _v["BB_Units"]
+        _val = _tot_u * _v["Price"]
+        _dps, _win, _tgt = _div_meta.get(_t, (0.0, "Annual / TBD", 0.0))
+        _net_div = _tot_u * _dps * 0.90  # 10% NGX WHT
+        _rows.append({
+            "Ticker": _t,
+            "CS_Units": int(_v["CS_Units"]),
+            "Bamboo_Units": int(_v["BB_Units"]),
+            "Total_Units": int(_tot_u),
+            "Price_NGN": round(_v["Price"], 2),
+            "Total_Value_NGN": round(_val, 2),
+            "Unrealized_PnL_NGN": round(_val - _v["Cost"], 2),
+            "Est_2027_Net_Div_NGN": round(_net_div, 2),
+            "Ex_Div_Window": _win,
+            "Target_Wt_Pct": _tgt,
+        })
+
+    _df_all = pd.DataFrame(_rows).sort_values("Total_Value_NGN", ascending=False)
+    _tot_ngx_val = _df_all["Total_Value_NGN"].sum()
+    _df_all["Actual_Wt_Pct"] = (_df_all["Total_Value_NGN"] / _tot_ngx_val * 100.0).round(2)
+    _tot_ngx_div = _df_all["Est_2027_Net_Div_NGN"].sum()
+
+    c_fx, c_dep = st.columns(2)
+    with c_fx:
+        _usd_ngn = st.number_input("Live USD/NGN Rate (for Bamboo & Raenest US)", min_value=500.0, max_value=5000.0, value=1550.0, step=10.0)
+    with c_dep:
+        _new_cash = st.number_input("New Naira Cash Deposit to Deploy (₦)", min_value=0.0, max_value=10000000.0, value=20000.0, step=5000.0)
+
+    _us_rows = []
+    for _u in _us_list:
+        _u_val_usd = float(_u["Shares"]) * float(_u["Est_Price_USD"])
+        _u_net_div_usd = _u_val_usd * (float(_u["Ann_Yield_Pct"]) / 100.0) * 0.70  # 30% US NRA WHT
+        _us_rows.append({
+            "Ticker": _u["Ticker"],
+            "Broker": _u["Broker"],
+            "Shares": _u["Shares"],
+            "Est_Value_USD": round(_u_val_usd, 2),
+            "Est_Value_NGN": round(_u_val_usd * _usd_ngn, 2),
+            "Est_2027_Net_Div_NGN": round(_u_net_div_usd * _usd_ngn, 2),
+            "Payout_Freq": _u["Freq"],
+        })
+    _df_us = pd.DataFrame(_us_rows)
+    _tot_us_ngn = _df_us["Est_Value_NGN"].sum() if not _df_us.empty else 0.0
+    _tot_us_div_ngn = _df_us["Est_2027_Net_Div_NGN"].sum() if not _df_us.empty else 0.0
+
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Unified NGX Book (17 Stocks)", f"₦{_tot_ngx_val:,.2f}", delta="CS + Bamboo NGX")
+    m2.metric("US Dollar Sleeve (5 Assets)", f"₦{_tot_us_ngn:,.2f}", delta=f"${_tot_us_ngn/_usd_ngn:,.2f} USD")
+    m3.metric("Total Global Net Worth", f"₦{_tot_ngx_val + _tot_us_ngn + 66.16:,.2f}")
+    m4.metric("Est. 2027 Net Dividends", f"₦{_tot_ngx_div + _tot_us_div_ngn:,.2f}/yr", delta="After 10% NGX / 30% US WHT")
+
+    st.markdown("### 1. Unified NGX Holdings & 2027 Net Dividend Calendar (After 10% WHT)")
+    st.dataframe(_df_all, use_container_width=True)
+
+    st.markdown(f"### 2. Recommended Whole-Share Buy Ticket for ₦{_new_cash:,.2f} Deposit (After ~1.85% NGX Fees)")
+    _fee_rate = 0.0185
+    _investable = (_new_cash + 66.16) / (1.0 + _fee_rate)
+    _post_tot = _tot_ngx_val + _investable
+    _elig = _df_all[_df_all["Target_Wt_Pct"] > 0].copy()
+    _elig["Target_Val"] = _post_tot * (_elig["Target_Wt_Pct"] / 100.0)
+    _elig["Shortfall_NGN"] = (_elig["Target_Val"] - _elig["Total_Value_NGN"]).clip(lower=0.0)
+    _tot_short = _elig["Shortfall_NGN"].sum()
+
+    _buy_tickets = []
+    _rem_cash = _investable
+    if _tot_short > 0 and _investable > 0:
+        for _, _row in _elig.sort_values("Shortfall_NGN", ascending=False).iterrows():
+            if _row["Shortfall_NGN"] <= 0:
+                continue
+            _alloc = _investable * (_row["Shortfall_NGN"] / _tot_short)
+            _qty = int(_alloc // _row["Price_NGN"])
+            if _qty >= 1 and (_qty * _row["Price_NGN"]) <= _rem_cash:
+                _gross = round(_qty * _row["Price_NGN"], 2)
+                _fees = round(_gross * _fee_rate, 2)
+                _rem_cash -= _gross
+                _buy_tickets.append({
+                    "Ticker": _row["Ticker"],
+                    "Buy_Units": _qty,
+                    "Est_Price_NGN": _row["Price_NGN"],
+                    "Gross_Cost_NGN": _gross,
+                    "Est_Fees_NGN": _fees,
+                    "Total_Outlay_NGN": round(_gross + _fees, 2),
+                    "Ex_Div_Window": _row["Ex_Div_Window"],
+                })
+
+    if _buy_tickets:
+        st.dataframe(pd.DataFrame(_buy_tickets), use_container_width=True)
+    else:
+        st.info("Increase deposit amount to afford at least 1 whole share of an underweight blue-chip stock.")
+
+    st.markdown("### 3. Bamboo & Raenest US Dollar Dividend Sleeve (After 30% US NRA WHT)")
+    st.dataframe(_df_us, use_container_width=True)
