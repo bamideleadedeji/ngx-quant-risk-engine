@@ -332,8 +332,8 @@ with tab4:
     st.markdown("### 1. Unified NGX Holdings & 2027 Net Dividend Calendar (After 10% WHT)")
     st.dataframe(_df_all, use_container_width=True)
 
-    st.markdown(f"### 2. Recommended Whole-Share Buy Ticket for ₦{_new_cash:,.2f} Deposit (After ~1.85% NGX Fees)")
-    _fee_rate = 0.0185
+    st.markdown(f"### 2. Recommended Whole-Share Buy Ticket for ₦{_new_cash:,.2f} Deposit (Exact CardinalStone 1.455% + ₦6.45/Ticket Fees)")
+    _fee_rate = 0.01455
     _investable = (_new_cash + 66.16) / (1.0 + _fee_rate)
     _post_tot = _tot_ngx_val + _investable
     _elig = _df_all[_df_all["Target_Wt_Pct"] > 0].copy()
@@ -351,7 +351,7 @@ with tab4:
             _qty = int(_alloc // _row["Price_NGN"])
             if _qty >= 1 and (_qty * _row["Price_NGN"]) <= _rem_cash:
                 _gross = round(_qty * _row["Price_NGN"], 2)
-                _fees = round(_gross * _fee_rate, 2)
+                _fees = round(_gross * _fee_rate + 6.45, 2)
                 _rem_cash -= _gross
                 _buy_tickets.append({
                     "Ticker": _row["Ticker"],
@@ -370,3 +370,4 @@ with tab4:
 
     st.markdown("### 3. Bamboo & Raenest US Dollar Dividend Sleeve (After 30% US NRA WHT)")
     st.dataframe(_df_us, use_container_width=True)
+

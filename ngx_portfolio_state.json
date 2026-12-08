@@ -222,5 +222,15 @@
                             "Shares":  0.04498855,
                             "Ticker":  "XOM"
                         }
-                    ]
+                    ],
+    "cardinalstone_fee_schedule":  {
+                                       "cscs_alert_vat_pct":  7.5,
+                                       "flat_alert_per_ticket":  6.45,
+                                       "brokerage_comm_pct":  1,
+                                       "stamp_duty_pct":  0.08,
+                                       "brokerage_vat_pct":  7.5,
+                                       "cscs_x_alert_ngn":  6,
+                                       "variable_buy_rate_pct":  1.455,
+                                       "sec_buy_fee_pct":  0.3
+                                   }
 }
