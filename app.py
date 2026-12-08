@@ -178,7 +178,19 @@ def compute_rebalance(df_in, cash_in, drift_band, buy_buf, sell_buf, min_floor):
         "turn_30d": rolling_30d_turnover(turnover),
     }
     return df, sells + buys, metrics
-st.sidebar.title("🕹️ NGX Execution Controls")
+st.sidebar.title("🌐 Broker & Execution Controls")
+broker_view = st.sidebar.radio(
+    "Select Broker Portfolio View",
+    [
+        "CardinalStone NGX (14 Stocks)",
+        "Bamboo App (8 NGX + 3 US)",
+        "Raenest App (2 US Stocks)",
+        "All Global Brokers (22 Assets)"
+    ],
+    index=0
+)
+usd_ngn_side = st.sidebar.number_input("USD/NGN FX Rate (Bamboo/Raenest)", 500.0, 5000.0, 1550.0, 10.0)
+st.sidebar.markdown("---")
 cash_in = st.sidebar.number_input("Cleared CardinalStone NGN Cash (₦)", 0.0, 500000000.0, 0.0, 500.0, format="%.2f")
 drift_band = st.sidebar.slider("Rebalance Drift Band (%)", 1.5, 10.0, 3.0, 0.5)
 buy_buf = st.sidebar.slider("12:00 AM Buy Buffer (%)", 0.50, 3.00, 1.25, 0.25)
@@ -186,6 +198,59 @@ sell_buf = st.sidebar.slider("12:00 AM Sell Buffer (%)", 0.00, 2.50, 1.00, 0.25)
 min_floor = st.sidebar.number_input("Min CardinalStone Order (₦)", 500.0, 25000.0, 1500.0, 250.0)
 
 st.title("📈 NGX Self-Funding Portfolio & Midnight CardinalStone Order Engine")
+
+with open("ngx_portfolio_state.json", "r", encoding="utf-8-sig") as _bf:
+    _bstate = json.load(_bf)
+
+if broker_view != "CardinalStone NGX (14 Stocks)":
+    st.subheader(f"🏦 {broker_view} — Live Holdings Breakdown")
+    _cs_h = _bstate.get("holdings", [])
+    _bb_ngx = _bstate.get("bamboo_ngx_holdings", [])
+    _us_all = _bstate.get("us_holdings", [])
+
+    if broker_view == "Bamboo App (8 NGX + 3 US)":
+        _b1, _b2 = st.columns(2)
+        _df_bb_ngx = pd.DataFrame(_bb_ngx)
+        _df_bb_ngx["Value_NGN"] = (_df_bb_ngx["Units"] * _df_bb_ngx["Live_Price"]).round(2)
+        _df_bb_ngx["PnL_NGN"] = ((_df_bb_ngx["Live_Price"] - _df_bb_ngx["Avg_Cost"]) * _df_bb_ngx["Units"]).round(2)
+
+        _df_bb_us = pd.DataFrame([u for u in _us_all if "Bamboo" in u["Broker"]])
+        _df_bb_us["Value_USD"] = (_df_bb_us["Shares"] * _df_bb_us["Est_Price_USD"]).round(2)
+        _df_bb_us["Value_NGN"] = (_df_bb_us["Value_USD"] * usd_ngn_side).round(2)
+
+        _b1.metric("Bamboo Nigerian Stocks (8)", f"₦{_df_bb_ngx['Value_NGN'].sum():,.2f}", delta=f"₦{_df_bb_ngx['PnL_NGN'].sum():+,.2f}")
+        _b2.metric("Bamboo US Stocks/ETFs (3)", f"${_df_bb_us['Value_USD'].sum():,.2f} (₦{_df_bb_us['Value_NGN'].sum():,.2f})")
+
+        st.markdown("#### 🇳🇬 Bamboo Nigerian Stocks (8 Holdings)")
+        st.dataframe(_df_bb_ngx[["Ticker", "Company", "Units", "Avg_Cost", "Live_Price", "Value_NGN", "PnL_NGN"]], use_container_width=True)
+        st.markdown("#### 🇺🇸 Bamboo US Monthly Dividend Stocks/ETFs (3 Holdings)")
+        st.dataframe(_df_bb_us[["Ticker", "Shares", "Avg_Cost_USD", "Est_Price_USD", "Value_USD", "Value_NGN", "Ann_Yield_Pct", "Freq"]], use_container_width=True)
+
+    elif broker_view == "Raenest App (2 US Stocks)":
+        _df_rn = pd.DataFrame([u for u in _us_all if "Raenest" in u["Broker"]])
+        _df_rn["Value_USD"] = (_df_rn["Shares"] * _df_rn["Est_Price_USD"]).round(2)
+        _df_rn["Cost_USD"] = (_df_rn["Shares"] * _df_rn["Avg_Cost_USD"]).round(2)
+        _df_rn["PnL_USD"] = (_df_rn["Value_USD"] - _df_rn["Cost_USD"]).round(2)
+        _df_rn["Value_NGN"] = (_df_rn["Value_USD"] * usd_ngn_side).round(2)
+
+        _r1, _r2 = st.columns(2)
+        _r1.metric("Raenest US Portfolio (USD)", f"${_df_rn['Value_USD'].sum():,.2f}", delta=f"${_df_rn['PnL_USD'].sum():+,.2f}")
+        _r2.metric("Raenest NGN Equivalent", f"₦{_df_rn['Value_NGN'].sum():,.2f}", delta=f"@ ₦{usd_ngn_side:,.0f}/$")
+        st.dataframe(_df_rn[["Ticker", "Shares", "Avg_Cost_USD", "Est_Price_USD", "Value_USD", "PnL_USD", "Value_NGN", "Ann_Yield_Pct", "Freq"]], use_container_width=True)
+
+    elif broker_view == "All Global Brokers (22 Assets)":
+        _cs_val = sum(x["Units"] * x["Live_Price"] for x in _cs_h) + float(_bstate.get("free_cash_ngn", 0.0))
+        _bb_ngx_val = sum(x["Units"] * x["Live_Price"] for x in _bb_ngx)
+        _bb_us_val = sum(x["Shares"] * x["Est_Price_USD"] * usd_ngn_side for x in _us_all if "Bamboo" in x["Broker"])
+        _rn_us_val = sum(x["Shares"] * x["Est_Price_USD"] * usd_ngn_side for x in _us_all if "Raenest" in x["Broker"])
+
+        _g1, _g2, _g3, _g4 = st.columns(4)
+        _g1.metric("CardinalStone NGX (14)", f"₦{_cs_val:,.2f}")
+        _g2.metric("Bamboo NGX (8)", f"₦{_bb_ngx_val:,.2f}")
+        _g3.metric("Bamboo US (3)", f"₦{_bb_us_val:,.2f}", delta=f"${_bb_us_val/usd_ngn_side:,.2f}")
+        _g4.metric("Raenest US (2)", f"₦{_rn_us_val:,.2f}", delta=f"${_rn_us_val/usd_ngn_side:,.2f}")
+        st.success(f"🌍 Total Unified Global Portfolio Value: ₦{(_cs_val + _bb_ngx_val + _bb_us_val + _rn_us_val):,.2f}")
+    st.markdown("---")
 tab1, tab2, tab3, tab4 = st.tabs(["⚖️ Rebalancer & Order Ticket", "📊 5-Metric Portfolio Telemetry", "📋 Trade Audit Ledger", "📅 2027 Dividend & Cross-Broker Rebalancer"])
 
 with tab1:
